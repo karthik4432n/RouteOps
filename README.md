@@ -4,7 +4,7 @@
 
 Most LLM apps treat every prompt like it's solving quantum gravity—sending *"What is the capital of France?"* to the biggest, priciest model in the room. RouteOps fixes that with a local semantic cache, a 0–100 complexity router, a quality guard that auto-escalates weak answers, and an SQLite ledger that proves every fraction of a cent saved.
 
-> **Local Demo Only — No Auth Yet:** RouteOps is built for local development and demos. It has **no user authentication** and uses an **in-memory per-process rate limiter**. **Do not deploy it publicly** without adding authentication, HTTPS, and a production rate-limit review.
+> **Auth & Safety:** Set `ROUTEOPS_API_KEY` in `config/.env` to require `X-API-Key` on all `/api/*` endpoints (with constant-time verification and `sessionStorage` prompt in the dashboard). Leave it empty for local open demo mode. `/health` stays public without secrets. Still use HTTPS and a reverse proxy before any public deployment.
 
 ---
 
@@ -56,7 +56,8 @@ User Prompt
 
 - **Versioned Semantic Cache**: Lazily loads `fastembed` (`BAAI/bge-small-en-v1.5`), falling back to `sentence-transformers` or `lexical_fallback` (clearly labelled in the API & UI). Enforces number/date and negation guards so `"Q1 2025"` vs `"Q1 2026"` or `"Enable X"` vs `"Do NOT enable X"` never falsely collide.
 - **Quality Guard + Auto-Escalation**: Catches empty, truncated, invalid-JSON, or refusal responses on `small`/`medium` and escalates once, logging both attempts and never caching refusals or clarifications.
-- **50-Case Adversarial Evals**: Tests task reading, tool choice traps, retry behaviour, final answers, and cache guards (`49 / 50` = `98.0%` offline; `fa-12` `"Prove P != NP in exactly 1 word."` honestly flags a router gap on conflicting 1-word proof constraints).
+- **52-Case Adversarial Evals**: Tests task reading, tool choice traps, retry behaviour, final answers (including conflicting constraints like `"Prove P != NP in exactly 1 word."`), and cache guards (`52 / 52` = `100.0%` offline).
+- **Request IDs & Structured JSON Logs**: Every `/api/route` request gets a UUID `request_id` (returned in JSON, `X-Request-ID` header, SQLite `request_logs`, and Logs UI) and emits a single JSON access log line (`request_id`, `tier`, `model`, `cache_hit`, `latency_ms`, `cost`, `escalated` — never prompt text or keys).
 - **Dark-Mode Dashboard**: Charcoal + muted-blue UI with **Try it** (animated route pulse, cost bars, similarity meter, safe markdown), **Logs** (tier distribution bar, saved mini-bars, safe reset), and **Evals** (score ring + category bars).
 
 ---
@@ -95,6 +96,7 @@ All numbers below are from live Groq runs on **2026-12-25** using estimated pric
 | Variable | Default | Purpose |
 |---|---|---|
 | `GROQ_API_KEY` | *(empty)* | Groq API key. Leave empty for offline Mock Mode. |
+| `ROUTEOPS_API_KEY` | *(empty)* | Optional API key protecting `/api/*` via `X-API-Key`. |
 | `SMALL_MODEL` | `openai/gpt-oss-20b` | Fast/cheap tier model. |
 | `MEDIUM_MODEL` | `openai/gpt-oss-20b` | Quality specialist tier model. |
 | `LARGE_MODEL` | `openai/gpt-oss-120b` | Hard reasoning tier model. |
@@ -135,12 +137,29 @@ python scripts/run_benchmark.py --live --v2-only --resume
 ### Logs — Tier Distribution & Cost Savings Proof
 ![RouteOps Logs tab showing tier distribution and saved-per-request proof](docs/screenshots/logs.png)
 
-### Evals — 98% (`49/50`) Adversarial Eval Score
-![RouteOps Evals tab showing 98% score ring and category breakdown](docs/screenshots/evals.png)
+### Evals — 100% (`52/52`) Adversarial Eval Score
+![RouteOps Evals tab showing eval score ring and category breakdown](docs/screenshots/evals.png)
+
+---
+
+## Docker Deploy (Optional)
+
+Run RouteOps in a non-root `python:3.12-slim` container with persistent SQLite storage:
+
+```bash
+docker build -t routeops:v2 .
+docker run -d -p 8000:8000 \
+  -e GROQ_API_KEY=your_groq_key \
+  -e ROUTEOPS_API_KEY=your_routeops_api_key \
+  -v routeops_data:/app/data \
+  routeops:v2
+```
+
+For **Render / Railway / Fly.io**: point to the `Dockerfile`, set `GROQ_API_KEY` and `ROUTEOPS_API_KEY` as environment secrets, mount a persistent disk at `/app/data`, and use `/health` as the healthcheck path.
 
 ---
 
 ## Honest Limits & Next Quests
 
-- **Limits**: Local demo only (no auth); in-memory rate limiter resets on restart; token costs are estimates from Groq pricing (Dec 2026); `routeops_v2` live benchmark is paused at `8/50` due to Groq's 100 RPD quota.
-- **Next Quests**: Finish the remaining `42/50` `routeops_v2` live benchmark cases with `--resume`, add conflicting-constraint detection for `fa-12`, and add API-key auth before any public deployment.
+- **Limits**: Single-process in-memory rate limiter resets on restart (use Redis for multi-worker); token costs are estimates from Groq pricing (Dec 2026); `routeops_v2` live benchmark is paused at `8/50` due to Groq's 100 RPD quota.
+- **Next Quests**: Finish the remaining `42/50` `routeops_v2` live benchmark cases with `--resume`, add Redis-backed distributed rate limiting, and stream live responses via SSE.

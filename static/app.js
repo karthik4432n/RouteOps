@@ -2,6 +2,7 @@ const tabButtons = document.querySelectorAll(".tab-btn");
 const tabPanels = document.querySelectorAll(".tab-panel");
 const tabIndicator = document.getElementById("tab-indicator");
 const modeBadge = document.getElementById("mode-badge");
+const authBadge = document.getElementById("auth-badge");
 const cacheModeBadge = document.getElementById("cache-mode-badge");
 
 const heroSaved = document.getElementById("hero-saved");
@@ -62,7 +63,48 @@ const TIER_ROLES = {
 };
 
 let totalEvalCases = 0;
+let authRequired = false;
 let prevHero = { saved: 0, hitRate: 0, latency: 0 };
+
+function getApiHeaders(extra = {}) {
+  const headers = { ...extra };
+  const key = sessionStorage.getItem("routeops_api_key");
+  if (key) {
+    headers["X-API-Key"] = key;
+  }
+  return headers;
+}
+
+function promptForApiKeyIfNeeded(force = false) {
+  if (!authRequired && !force) return true;
+  let key = sessionStorage.getItem("routeops_api_key");
+  if (!key || force) {
+    const entered = window.prompt("Enter ROUTEOPS_API_KEY (stored in sessionStorage only):");
+    if (!entered || !entered.trim()) return false;
+    sessionStorage.setItem("routeops_api_key", entered.trim());
+  }
+  return true;
+}
+
+async function apiFetch(url, options = {}) {
+  if (authRequired) {
+    promptForApiKeyIfNeeded(false);
+  }
+  const res = await fetch(url, {
+    ...options,
+    headers: getApiHeaders(options.headers || {}),
+  });
+  if (res.status === 401) {
+    const ok = promptForApiKeyIfNeeded(true);
+    if (ok) {
+      return fetch(url, {
+        ...options,
+        headers: getApiHeaders(options.headers || {}),
+      });
+    }
+  }
+  return res;
+}
 
 function fmtUsd(val) {
   const num = Number(val || 0);
@@ -276,8 +318,16 @@ promptInput.addEventListener("input", () => {
 async function loadHealthAndHero() {
   positionTabIndicator(document.querySelector(".tab-btn.active"));
   try {
-    const [healthRes, statsRes] = await Promise.all([fetch("/health"), fetch("/api/stats")]);
+    const healthRes = await fetch("/health");
     const health = await healthRes.json();
+    authRequired = Boolean(health.auth_required);
+    if (authRequired) {
+      authBadge.textContent = "Auth: Key Required";
+      authBadge.className = "badge badge-blue";
+    } else {
+      authBadge.textContent = "Auth: Local Open";
+      authBadge.className = "badge badge-calm";
+    }
     if (health.mode === "mock") {
       modeBadge.textContent = "Mock Mode (Offline)";
       modeBadge.className = "badge badge-calm";
@@ -294,8 +344,11 @@ async function loadHealthAndHero() {
         emptyCell.textContent = `Click "Run ${totalEvalCases} Evals" to run the offline evaluation suite.`;
       }
     }
-    if (statsRes.ok) {
-      updateHeroStats(await statsRes.json());
+    if (!authRequired || sessionStorage.getItem("routeops_api_key")) {
+      const statsRes = await apiFetch("/api/stats");
+      if (statsRes.ok) {
+        updateHeroStats(await statsRes.json());
+      }
     }
   } catch {
     modeBadge.textContent = "Server Offline";
@@ -317,7 +370,7 @@ routeForm.addEventListener("submit", async (e) => {
   sendBtn.textContent = "Routing...";
 
   try {
-    const res = await fetch("/api/route", {
+    const res = await apiFetch("/api/route", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ prompt }),
@@ -383,7 +436,7 @@ routeForm.addEventListener("submit", async (e) => {
 
     resultCard.classList.remove("hidden");
 
-    const statsRes = await fetch("/api/stats");
+    const statsRes = await apiFetch("/api/stats");
     if (statsRes.ok) {
       updateHeroStats(await statsRes.json());
     }
@@ -401,8 +454,8 @@ routeForm.addEventListener("submit", async (e) => {
 async function loadLogsAndStats() {
   try {
     const [statsRes, logsRes] = await Promise.all([
-      fetch("/api/stats"),
-      fetch("/api/logs?limit=50"),
+      apiFetch("/api/stats"),
+      apiFetch("/api/logs?limit=50"),
     ]);
     const stats = await statsRes.json();
     const logsData = await logsRes.json();
@@ -435,7 +488,7 @@ async function loadLogsAndStats() {
 
     const rows = logsData.logs || [];
     if (!rows.length) {
-      logsTbody.innerHTML = '<tr><td colspan="9" class="empty-cell">No requests logged yet. Send a prompt in the Try it tab to see live logs.</td></tr>';
+      logsTbody.innerHTML = '<tr><td colspan="10" class="empty-cell">No requests logged yet. Send a prompt in the Try it tab to see live logs.</td></tr>';
       return;
     }
 
@@ -444,6 +497,7 @@ async function loadLogsAndStats() {
     logsTbody.innerHTML = rows
       .map((r) => {
         const localTime = fmtLocalTime(r.created_at);
+        const shortReqId = r.request_id ? r.request_id.slice(0, 8) : "-";
         const shortPrompt = r.prompt.length > 64 ? `${r.prompt.slice(0, 64)}...` : r.prompt;
         const cacheTag = r.cache_hit
           ? `<span class="badge badge-hit">HIT</span>`
@@ -458,6 +512,7 @@ async function loadLogsAndStats() {
         return `
           <tr>
             <td class="mono col-nowrap" title="${escapeHtml(r.created_at)}">${escapeHtml(localTime)}</td>
+            <td class="mono col-nowrap muted" title="${escapeHtml(r.request_id || "")}">${escapeHtml(shortReqId)}</td>
             <td class="col-prompt" title="${escapeHtml(r.prompt)}">${escapeHtml(shortPrompt)}</td>
             <td class="col-nowrap">${escapeHtml(r.tier)}</td>
             <td class="mono col-nowrap">${escapeHtml(r.model)}</td>
@@ -476,7 +531,7 @@ async function loadLogsAndStats() {
       })
       .join("");
   } catch (err) {
-    logsTbody.innerHTML = `<tr><td colspan="9" class="empty-cell">Failed to load logs: ${escapeHtml(err.message)}</td></tr>`;
+    logsTbody.innerHTML = `<tr><td colspan="10" class="empty-cell">Failed to load logs: ${escapeHtml(err.message)}</td></tr>`;
   }
 }
 
@@ -489,7 +544,7 @@ resetDemoBtn.addEventListener("click", async () => {
   if (!ok) return;
   resetDemoBtn.disabled = true;
   try {
-    const res = await fetch("/api/reset", {
+    const res = await apiFetch("/api/reset", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ confirm: true }),
@@ -515,7 +570,7 @@ runEvalsBtn.addEventListener("click", async () => {
   evalsSummary.classList.add("hidden");
 
   try {
-    const res = await fetch("/api/evals/run", { method: "POST" });
+    const res = await apiFetch("/api/evals/run", { method: "POST" });
     const data = await res.json();
 
     const pct = Number(data.score_percent || 0);

@@ -25,6 +25,7 @@
         </div>
       </div>
       <div class="status-group">
+        <span id="auth-badge" class="badge badge-calm">Auth: checking...</span>
         <span id="cache-mode-badge" class="badge badge-calm">Cache: loading...</span>
         <span id="mode-badge" class="badge badge-calm">Checking mode...</span>
       </div>
@@ -215,6 +216,7 @@
             <thead>
               <tr>
                 <th>Time</th>
+                <th>Req ID</th>
                 <th class="col-prompt">Prompt</th>
                 <th>Tier</th>
                 <th>Model</th>
@@ -227,7 +229,7 @@
             </thead>
             <tbody id="logs-tbody">
               <tr>
-                <td colspan="9" class="empty-cell">No requests logged yet. Send a prompt in the Try it tab to see live logs.</td>
+                <td colspan="10" class="empty-cell">No requests logged yet. Send a prompt in the Try it tab to see live logs.</td>
               </tr>
             </tbody>
           </table>

@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import json
+import logging
+import secrets
 import time
+import uuid
 from collections import defaultdict, deque
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -25,6 +29,39 @@ from app.router import (
 )
 
 STATIC_DIR = BASE_DIR / "static"
+ACCESS_LOGGER = logging.getLogger("routeops.access")
+if not ACCESS_LOGGER.handlers:
+    _handler = logging.StreamHandler()
+    _handler.setFormatter(logging.Formatter("%(message)s"))
+    ACCESS_LOGGER.addHandler(_handler)
+    ACCESS_LOGGER.setLevel(logging.INFO)
+
+
+def _emit_route_log(
+    *,
+    request_id: str,
+    tier: str,
+    model: str,
+    cache_hit: bool,
+    latency_ms: float,
+    cost: float,
+    escalated: bool,
+) -> None:
+    """Emit structured JSON log line without prompt text or secrets."""
+    ACCESS_LOGGER.info(
+        json.dumps(
+            {
+                "event": "route_request",
+                "request_id": request_id,
+                "tier": tier,
+                "model": model,
+                "cache_hit": cache_hit,
+                "latency_ms": latency_ms,
+                "cost": cost,
+                "escalated": escalated,
+            }
+        )
+    )
 
 
 class RouteRequest(BaseModel):
@@ -87,6 +124,16 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
     application.state.cache = cache
     application.state.limiter = limiter
 
+    async def require_api_key(x_api_key: str | None = Header(default=None)) -> None:
+        expected = settings.routeops_api_key
+        if not expected:
+            return
+        if not x_api_key or not secrets.compare_digest(x_api_key, expected):
+            raise HTTPException(
+                status_code=401,
+                detail="Invalid or missing X-API-Key header.",
+            )
+
     @application.get("/", include_in_schema=False)
     async def serve_dashboard() -> FileResponse:
         index_path = STATIC_DIR / "index.html"
@@ -100,6 +147,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
         return {
             "status": "ok",
             "mode": "mock" if settings.mock_mode else "groq",
+            "auth_required": bool(settings.routeops_api_key),
             "models": {
                 "small": settings.small_model,
                 "medium": settings.medium_model,
@@ -114,7 +162,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
             "eval_cases_count": len(load_eval_cases(settings.eval_cases_path)),
         }
 
-    @application.post("/api/route")
+    @application.post("/api/route", dependencies=[Depends(require_api_key)])
     async def route_prompt(payload: RouteRequest, request: Request) -> JSONResponse:
         client_ip = request.client.host if request.client else "local"
         if not limiter.allow(client_ip):
@@ -132,6 +180,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
                 detail=f"Prompt exceeds maximum length of {settings.max_prompt_chars} characters.",
             )
 
+        request_id = str(uuid.uuid4())
         start = time.perf_counter()
         assessment = score_complexity(prompt)
         emb_status = get_embedding_status()
@@ -139,10 +188,13 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
         if assessment.action == "clarify":
             latency_ms = round((time.perf_counter() - start) * 1000.0, 2)
             clarify_answer = (
-                "Could you share a bit more context—what code, error message, or goal would you like help with?"
+                "Your constraints conflict (deep/detailed task vs extreme brevity). Which constraint should I drop?"
+                if "conflicting constraints" in assessment.reason
+                else "Could you share a bit more context—what code, error message, or goal would you like help with?"
             )
             log_request(
                 settings.db_path,
+                request_id=request_id,
                 prompt=prompt,
                 tier="clarify",
                 model="local-clarify",
@@ -156,8 +208,18 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
                 money_saved=0.0,
                 status="clarify",
             )
+            _emit_route_log(
+                request_id=request_id,
+                tier="clarify",
+                model="local-clarify",
+                cache_hit=False,
+                latency_ms=latency_ms,
+                cost=0.0,
+                escalated=False,
+            )
             return JSONResponse(
                 {
+                    "request_id": request_id,
                     "answer": clarify_answer,
                     "tier": "clarify",
                     "model": "local-clarify",
@@ -181,7 +243,8 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
                     "routing_features": assessment.features,
                     "mock_mode": settings.mock_mode,
                     "routing_reason": assessment.reason,
-                }
+                },
+                headers={"X-Request-ID": request_id},
             )
 
         hit = cache.lookup(prompt)
@@ -191,6 +254,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
             saved = round(premium_cost - 0.0, 8)
             log_request(
                 settings.db_path,
+                request_id=request_id,
                 prompt=prompt,
                 tier="cached",
                 model="cached",
@@ -204,8 +268,18 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
                 money_saved=saved,
                 status="ok",
             )
+            _emit_route_log(
+                request_id=request_id,
+                tier="cached",
+                model="cached",
+                cache_hit=True,
+                latency_ms=latency_ms,
+                cost=0.0,
+                escalated=False,
+            )
             return JSONResponse(
                 {
+                    "request_id": request_id,
                     "answer": hit.answer,
                     "tier": "cached",
                     "model": "cached",
@@ -229,7 +303,8 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
                     "routing_features": ["semantic cache hit"],
                     "mock_mode": settings.mock_mode,
                     "routing_reason": f"Semantic cache hit (similarity {hit.similarity:.2f} >= {settings.cache_similarity_threshold:.2f})",
-                }
+                },
+                headers={"X-Request-ID": request_id},
             )
 
         tier = assessment.tier
@@ -239,6 +314,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
             latency_ms = round((time.perf_counter() - start) * 1000.0, 2)
             log_request(
                 settings.db_path,
+                request_id=request_id,
                 prompt=prompt,
                 tier=tier,
                 model=getattr(settings, f"{tier}_model"),
@@ -264,6 +340,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
             attempt1_ms = round((time.perf_counter() - start) * 1000.0, 2)
             log_request(
                 settings.db_path,
+                request_id=request_id,
                 prompt=prompt,
                 tier=tier,
                 model=result.model,
@@ -309,6 +386,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
 
             log_request(
                 settings.db_path,
+                request_id=request_id,
                 prompt=prompt,
                 tier=escalated_to,
                 model=result2.model,
@@ -340,8 +418,19 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
             total_saved = round(total_prem - total_cost, 8)
             emb_status = get_embedding_status()
 
+            _emit_route_log(
+                request_id=request_id,
+                tier=escalated_to,
+                model=result2.model,
+                cache_hit=False,
+                latency_ms=total_latency_ms,
+                cost=total_cost,
+                escalated=True,
+            )
+
             return JSONResponse(
                 {
+                    "request_id": request_id,
                     "answer": result2.answer,
                     "tier": escalated_to,
                     "model": result2.model,
@@ -366,7 +455,8 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
                     "routing_features": assessment.features,
                     "mock_mode": result2.mock_mode,
                     "routing_reason": f"{assessment.reason} -> escalated {tier} -> {escalated_to} ({guard_reason})",
-                }
+                },
+                headers={"X-Request-ID": request_id},
             )
 
         if guard_reason is None:
@@ -384,6 +474,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
 
         log_request(
             settings.db_path,
+            request_id=request_id,
             prompt=prompt,
             tier=tier,
             model=result.model,
@@ -399,9 +490,20 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
             error_message=guard_reason,
         )
 
+        _emit_route_log(
+            request_id=request_id,
+            tier=tier,
+            model=result.model,
+            cache_hit=False,
+            latency_ms=latency_ms,
+            cost=cost1,
+            escalated=False,
+        )
+
         emb_status = get_embedding_status()
         return JSONResponse(
             {
+                "request_id": request_id,
                 "answer": result.answer,
                 "tier": tier,
                 "model": result.model,
@@ -426,10 +528,11 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
                 "routing_features": assessment.features,
                 "mock_mode": result.mock_mode,
                 "routing_reason": assessment.reason,
-            }
+            },
+            headers={"X-Request-ID": request_id},
         )
 
-    @application.get("/api/stats")
+    @application.get("/api/stats", dependencies=[Depends(require_api_key)])
     async def stats() -> dict:
         data = get_stats(settings.db_path)
         emb_status = get_embedding_status()
@@ -439,15 +542,15 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
         data["cost_is_estimate"] = True
         return data
 
-    @application.get("/api/logs")
+    @application.get("/api/logs", dependencies=[Depends(require_api_key)])
     async def logs(limit: int = Query(default=50, ge=1, le=200)) -> dict:
         return {"logs": get_recent_logs(settings.db_path, limit=limit)}
 
-    @application.post("/api/evals/run")
+    @application.post("/api/evals/run", dependencies=[Depends(require_api_key)])
     async def evals_run() -> dict:
         return run_evals(settings)
 
-    @application.post("/api/reset")
+    @application.post("/api/reset", dependencies=[Depends(require_api_key)])
     async def reset_demo(payload: ResetRequest) -> dict:
         if not payload.confirm:
             raise HTTPException(

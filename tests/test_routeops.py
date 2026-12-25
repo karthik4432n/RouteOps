@@ -321,14 +321,14 @@ class RouteOpsTests(unittest.TestCase):
         resp = self.client.post("/api/evals/run")
         self.assertEqual(resp.status_code, 200)
         data = resp.json()
-        self.assertEqual(data["total_cases"], 50)
+        self.assertEqual(data["total_cases"], 52)
         self.assertEqual(
             set(data["by_category"].keys()),
             {"task_reading", "tool_choice", "retry_behaviour", "final_answer", "cache_guard"},
         )
-        self.assertGreaterEqual(data["score_percent"], 0.0)
-        self.assertLessEqual(data["score_percent"], 100.0)
-        self.assertEqual(data["passed"] + data["failed"], 50)
+        self.assertEqual(data["passed"], 52)
+        self.assertEqual(data["score_percent"], 100.0)
+        self.assertEqual(data["passed"] + data["failed"], 52)
 
     def test_groq_live_retry_and_token_usage_without_key_leak(self) -> None:
         import asyncio
@@ -713,6 +713,63 @@ class RouteOpsTests(unittest.TestCase):
         )
         self.assertEqual(report["strategies"]["all_small"]["completed_cases"], 2)
         self.assertGreater(report["strategies"]["all_small"]["cost_saved_vs_premium_percent"], 0.0)
+
+    def test_api_key_auth_401_wrong_correct_unset(self) -> None:
+        # Unset -> open local demo
+        self.assertFalse(self.client.get("/health").json()["auth_required"])
+        self.assertEqual(self.client.get("/api/stats").status_code, 200)
+
+        # Set -> /health public, /api/* requires X-API-Key
+        authed_settings = replace(self.settings, routeops_api_key="routeops_secret_123")
+        authed_client = TestClient(create_app(settings_override=authed_settings))
+
+        h = authed_client.get("/health")
+        self.assertEqual(h.status_code, 200)
+        self.assertTrue(h.json()["auth_required"])
+        self.assertNotIn("routeops_secret_123", h.text)
+
+        self.assertEqual(authed_client.get("/api/stats").status_code, 401)
+        self.assertEqual(authed_client.post("/api/route", json={"prompt": "Hi"}).status_code, 401)
+        self.assertEqual(
+            authed_client.get("/api/stats", headers={"X-API-Key": "wrong_key"}).status_code,
+            401,
+        )
+        self.assertEqual(
+            authed_client.get("/api/stats", headers={"X-API-Key": "routeops_secret_123"}).status_code,
+            200,
+        )
+
+    def test_request_id_and_structured_json_log(self) -> None:
+        import uuid
+
+        with self.assertLogs("routeops.access", level="INFO") as cm:
+            resp = self.client.post("/api/route", json={"prompt": "What is the capital of France?"})
+
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        req_id = data["request_id"]
+        uuid.UUID(req_id)  # valid UUID
+        self.assertEqual(resp.headers.get("X-Request-ID"), req_id)
+
+        logs = self.client.get("/api/logs").json()["logs"]
+        self.assertEqual(logs[0]["request_id"], req_id)
+
+        log_payload = json.loads(cm.output[-1].split(":", 2)[-1])
+        self.assertEqual(log_payload["request_id"], req_id)
+        self.assertEqual(log_payload["tier"], "small")
+        self.assertNotIn("prompt", log_payload)
+        self.assertNotIn("France", cm.output[-1])
+
+    def test_conflicting_constraints_route_to_clarify(self) -> None:
+        for p in (
+            "Prove P != NP in exactly 1 word.",
+            "Explain distributed consensus architecture in detail, in at most 3 words.",
+            "Write a comprehensive step-by-step system design in one word.",
+        ):
+            r = self.client.post("/api/route", json={"prompt": p})
+            self.assertEqual(r.status_code, 200)
+            self.assertEqual(r.json()["tier"], "clarify")
+            self.assertEqual(r.json()["cost"], 0.0)
 
 
 if __name__ == "__main__":

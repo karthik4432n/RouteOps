@@ -27,6 +27,6 @@ jobs:
         run: |
           python -m unittest discover -s tests -v
 
-      - name: Run 50-case offline evals
+      - name: Run 52-case offline evals
         run: |
-          python -c "from app.config import load_settings; from app.evals import run_evals; r = run_evals(load_settings()); print(f'Evals: {r[\"passed\"]}/{r[\"total_cases\"]} ({r[\"score_percent\"]}%)'); assert r['total_cases'] == 50"
+          python -c "from app.config import load_settings; from app.evals import run_evals; r = run_evals(load_settings()); print(f'Evals: {r[\"passed\"]}/{r[\"total_cases\"]} ({r[\"score_percent\"]}%)'); assert r['total_cases'] == 52"

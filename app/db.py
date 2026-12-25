@@ -28,6 +28,7 @@ def init_db(db_path: Path) -> None:
             """
             CREATE TABLE IF NOT EXISTS request_logs (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
+                request_id TEXT,
                 created_at TEXT NOT NULL,
                 prompt TEXT NOT NULL,
                 tier TEXT NOT NULL,
@@ -45,6 +46,12 @@ def init_db(db_path: Path) -> None:
             )
             """
         )
+        log_cols = {
+            row["name"]
+            for row in conn.execute("PRAGMA table_info(request_logs)").fetchall()
+        }
+        if "request_id" not in log_cols:
+            conn.execute("ALTER TABLE request_logs ADD COLUMN request_id TEXT")
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS semantic_cache (
@@ -76,6 +83,7 @@ def init_db(db_path: Path) -> None:
 def log_request(
     db_path: Path,
     *,
+    request_id: str | None = None,
     prompt: str,
     tier: str,
     model: str,
@@ -96,12 +104,13 @@ def log_request(
         cur = conn.execute(
             """
             INSERT INTO request_logs (
-                created_at, prompt, tier, model, cache_hit, similarity,
+                request_id, created_at, prompt, tier, model, cache_hit, similarity,
                 latency_ms, input_tokens, output_tokens, estimated_cost,
                 large_model_cost, money_saved, status, error_message
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
+                request_id,
                 created_at,
                 prompt,
                 tier,
@@ -128,7 +137,7 @@ def get_recent_logs(db_path: Path, limit: int = 50) -> list[dict[str, Any]]:
     with _connect(db_path) as conn:
         rows = conn.execute(
             """
-            SELECT id, created_at, prompt, tier, model, cache_hit, similarity,
+            SELECT id, request_id, created_at, prompt, tier, model, cache_hit, similarity,
                    latency_ms, input_tokens, output_tokens, estimated_cost,
                    large_model_cost, money_saved, status, error_message
             FROM request_logs

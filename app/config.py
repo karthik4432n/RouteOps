@@ -23,7 +23,7 @@ def _load_env_files() -> dict[str, str]:
     if ENV_EXAMPLE_PATH.exists():
         raw_defaults = dotenv_values(ENV_EXAMPLE_PATH)
         for k, v in raw_defaults.items():
-            if k != "GROQ_API_KEY" and v is not None:
+            if k not in ("GROQ_API_KEY", "ROUTEOPS_API_KEY") and v is not None:
                 defaults[k] = v
 
     if CONFIG_ENV_PATH.exists():
@@ -76,6 +76,7 @@ class Settings:
     """Application settings."""
 
     groq_api_key: str
+    routeops_api_key: str
     small_model: str
     medium_model: str
     large_model: str
@@ -107,6 +108,7 @@ def load_settings(db_path_override: Path | str | None = None) -> Settings:
     defaults = _load_env_files()
 
     groq_api_key = os.getenv("GROQ_API_KEY", "").strip()
+    routeops_api_key = os.getenv("ROUTEOPS_API_KEY", "").strip()
 
     small_model = _get_str("SMALL_MODEL", defaults, "openai/gpt-oss-20b")
     medium_model = _get_str("MEDIUM_MODEL", defaults, "openai/gpt-oss-20b")
@@ -144,6 +146,7 @@ def load_settings(db_path_override: Path | str | None = None) -> Settings:
 
     return Settings(
         groq_api_key=groq_api_key,
+        routeops_api_key=routeops_api_key,
         small_model=small_model,
         medium_model=medium_model,
         large_model=large_model,

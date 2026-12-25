@@ -74,6 +74,14 @@ _CONCISE_PATTERN = re.compile(
     r"\b(?:in one sentence|one line|briefly|short answer)\b",
     re.IGNORECASE,
 )
+_EXTREME_BREVITY_PATTERN = re.compile(
+    r"\b(?:in\s+(?:exactly\s+)?(?:1|one|2|two|3|three)\s+words?|at\s+most\s+(?:1|2|3|4|5)\s+words?|under\s+(?:3|5)\s+words?|1-sentence)\b",
+    re.IGNORECASE,
+)
+_DEEP_TASK_PATTERN = re.compile(
+    r"\b(?:prove|proof|theorem|architecture|system\s+design|distributed|detailed|comprehensive|in\s+detail|step-by-step|paragraphs)\b",
+    re.IGNORECASE,
+)
 _REASONING_PATTERN = re.compile(
     r"\b(?:prove|proof|theorem|derive|mathematical|invariant|big-o|complexity)\b",
     re.IGNORECASE,
@@ -157,6 +165,16 @@ def score_complexity(prompt: str) -> ComplexityAssessment:
             confidence=0.9,
             features=["short vague prompt without context"],
             reason="very short or vague prompt; asking for clarification locally",
+        )
+
+    if _EXTREME_BREVITY_PATTERN.search(lower) and _DEEP_TASK_PATTERN.search(lower):
+        return ComplexityAssessment(
+            tier="clarify",
+            action="clarify",
+            score=15,
+            confidence=0.88,
+            features=["conflicting constraints (depth vs extreme brevity)"],
+            reason="conflicting constraints detected; asking which constraint to drop",
         )
 
     score = 0
