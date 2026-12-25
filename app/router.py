@@ -295,23 +295,17 @@ def estimate_tokens(text: str) -> int:
 
 
 def _sanitize_provider_error(resp: httpx.Response, model: str) -> str:
-    """Extract a safe, key-free error message including the model ID."""
-    msg = ""
-    try:
-        body = resp.json()
-        err = body.get("error")
-        if isinstance(err, dict):
-            msg = str(err.get("message") or "")
-        elif isinstance(err, str):
-            msg = err
-    except Exception:
-        msg = resp.text or ""
-
-    msg = re.sub(r"gsk_[A-Za-z0-9_\-]+", "[REDACTED_KEY]", msg).strip()
-    msg = " ".join(msg.split())[:200]
-    if msg:
-        return f"Groq API HTTP {resp.status_code} for model '{model}': {msg}"
-    return f"Groq API HTTP {resp.status_code} for model '{model}'."
+    """Return a safe, plain error message without org IDs, key fragments, or raw provider bodies."""
+    code = resp.status_code
+    if code == 429:
+        return "Groq rate limit reached. Try again later."
+    if code in (401, 403):
+        return "Groq authentication failed. Check GROQ_API_KEY."
+    if code == 404:
+        return f"Groq model '{model}' was not found (HTTP 404)."
+    if code == 400:
+        return f"Groq rejected the request for model '{model}' (HTTP 400)."
+    return f"Groq API error (HTTP {code}) for model '{model}'."
 
 
 def _model_for_tier(tier: str, settings: Settings) -> str:

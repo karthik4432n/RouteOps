@@ -129,10 +129,14 @@ python scripts/run_benchmark.py --live --v2-only --resume
 
 ## Screenshots
 
-No screenshots are committed yet. Add 3 screenshots to `docs/screenshots/` for the final showcase:
-1. **Try it tab** (showing a semantic cache hit with the similarity meter and cost bars)
-2. **Logs tab** (showing the tier distribution bar and request table)
-3. **Evals tab** (showing the `98%` score ring and 5 category bars)
+### Try it — Semantic Cache Hit (`$0.00`)
+![RouteOps Try it tab showing semantic cache hit at $0](docs/screenshots/try-it.png)
+
+### Logs — Tier Distribution & Cost Savings Proof
+![RouteOps Logs tab showing tier distribution and saved-per-request proof](docs/screenshots/logs.png)
+
+### Evals — 98% (`49/50`) Adversarial Eval Score
+![RouteOps Evals tab showing 98% score ring and category breakdown](docs/screenshots/evals.png)
 
 ---
 

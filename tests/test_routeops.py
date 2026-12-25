@@ -382,8 +382,35 @@ class RouteOpsTests(unittest.TestCase):
         self.assertEqual(mock_client.post.call_count, 1)
         err_msg = str(ctx.exception)
         self.assertIn(live_settings.small_model, err_msg)
+        self.assertIn("404", err_msg)
         self.assertNotIn("gsk_secret_should_not_appear", err_msg)
-        self.assertIn("[REDACTED_KEY]", err_msg)
+
+    def test_groq_429_strips_org_id_key_and_raw_body(self) -> None:
+        import asyncio
+        from app.router import RouterProviderError
+
+        live_settings = replace(self.settings, groq_api_key="gsk_secret_should_not_appear")
+        resp_429 = MagicMock()
+        resp_429.status_code = 429
+        resp_429.json.return_value = {
+            "error": {
+                "message": "Rate limit reached in organization org_01manh9ne0e6490x9b8c63zqqa for key gsk_secret_should_not_appear"
+            }
+        }
+
+        mock_client = AsyncMock()
+        mock_client.post = AsyncMock(return_value=resp_429)
+        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+        mock_client.__aexit__ = AsyncMock(return_value=False)
+
+        with patch("app.router.httpx.AsyncClient", return_value=mock_client), patch("app.router.asyncio.sleep", new=AsyncMock()):
+            with self.assertRaises(RouterProviderError) as ctx:
+                asyncio.run(call_model("Hello", "small", live_settings))
+
+        err_msg = str(ctx.exception)
+        self.assertEqual(err_msg, "Groq rate limit reached. Try again later.")
+        self.assertNotIn("org_", err_msg)
+        self.assertNotIn("gsk_", err_msg)
 
     def test_reset_demo_data_requires_confirmation(self) -> None:
         self.client.post("/api/route", json={"prompt": "What is 2 + 2?"})
