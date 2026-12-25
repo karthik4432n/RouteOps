@@ -8,8 +8,8 @@ Most LLM apps treat every prompt like it's solving quantum gravity—sending *"W
 
 ## Live Demo
 
-- **URL:** `https://routeops-v2.onrender.com` *(update with your Render URL after deploy)*
-- **Mode note:** The public Render deployment runs in **Mock Demo Mode** (`GROQ_API_KEY` unset) so visitors can test the semantic cache, 0–100 complexity router, logs, and evals safely without burning API quota—answers are clearly labelled `[MOCK MODE ...]` simulations.
+- **URL:** https://routeops-v2.onrender.com
+- **Mode & Cold-Start Note:** The public Render deployment runs in **Mock Demo Mode** (`GROQ_API_KEY` unset) so visitors can test the semantic cache, 0–100 complexity router, logs, and evals safely without burning API quota—answers are clearly labelled `[MOCK MODE ...]` simulations. Hosted on a Render free instance, so the first request after idle may take ~30–60s to wake up.
 
 ---
 
