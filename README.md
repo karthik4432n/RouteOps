@@ -6,6 +6,11 @@ Most LLM apps treat every prompt like it's solving quantum gravity—sending *"W
 
 > **Auth & Safety:** Set `ROUTEOPS_API_KEY` in `config/.env` to require `X-API-Key` on all `/api/*` endpoints (with constant-time verification and `sessionStorage` prompt in the dashboard). Leave it empty for local open demo mode. `/health` stays public without secrets. Still use HTTPS and a reverse proxy before any public deployment.
 
+## Live Demo
+
+- **URL:** `https://routeops-v2.onrender.com` *(update with your Render URL after deploy)*
+- **Mode note:** The public Render deployment runs in **Mock Demo Mode** (`GROQ_API_KEY` unset) so visitors can test the semantic cache, 0–100 complexity router, logs, and evals safely without burning API quota—answers are clearly labelled `[MOCK MODE ...]` simulations.
+
 ---
 
 ## The 10-Second Story

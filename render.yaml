@@ -1,0 +1,18 @@
+# Render Blueprint for RouteOps v2
+# Public demo runs in Mock Demo Mode (GROQ_API_KEY and ROUTEOPS_API_KEY left empty).
+# Add GROQ_API_KEY and ROUTEOPS_API_KEY in the Render Dashboard only for private live mode.
+
+services:
+  - type: web
+    name: routeops-v2
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: GROQ_API_KEY
+        value: ""
+      - key: ROUTEOPS_API_KEY
+        value: ""
+      - key: DB_PATH
+        value: /app/data/routeops.db

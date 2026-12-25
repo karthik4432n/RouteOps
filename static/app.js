@@ -329,7 +329,7 @@ async function loadHealthAndHero() {
       authBadge.className = "badge badge-calm";
     }
     if (health.mode === "mock") {
-      modeBadge.textContent = "Mock Mode (Offline)";
+      modeBadge.textContent = "Mock Demo Mode";
       modeBadge.className = "badge badge-calm";
     } else {
       modeBadge.textContent = "Groq Live";
