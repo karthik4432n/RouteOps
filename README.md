@@ -1,0 +1,142 @@
+# RouteOps v2
+
+> **Same answer. Cheaper model. Proof in logs.**
+
+Most LLM apps treat every prompt like it's solving quantum gravity—sending *"What is the capital of France?"* to the biggest, priciest model in the room. RouteOps fixes that with a local semantic cache, a 0–100 complexity router, a quality guard that auto-escalates weak answers, and an SQLite ledger that proves every fraction of a cent saved.
+
+> **Local Demo Only — No Auth Yet:** RouteOps is built for local development and demos. It has **no user authentication** and uses an **in-memory per-process rate limiter**. **Do not deploy it publicly** without adding authentication, HTTPS, and a production rate-limit review.
+
+---
+
+## The 10-Second Story
+
+1. **Easy question** (`"What is the capital of France?"`) → Routes to `small` (`openai/gpt-oss-20b`, low reasoning). Fast, cheap, done.
+2. **Similar question** (`"Which city is the capital of France?"`) → **Semantic cache hit!** Returns the cached answer in ~20ms at **$0.00**.
+3. **Hard question** (`"Debug this distributed architecture race condition..."`) → Routes to `large` (`openai/gpt-oss-120b`, high reasoning).
+4. **Weak or truncated answer** → **Quality guard** catches empty, refused, truncated, or invalid-JSON answers and auto-escalates once to the next tier.
+
+---
+
+## Architecture
+
+```
+User Prompt
+    │
+    ▼
+[1. Safety & Vague Check] ──▶ Reject oversized/rate-limited; clarify "Fix it." locally ($0)
+    │
+    ▼
+[2. Versioned Semantic Cache] ──▶ BAAI/bge-small-en-v1.5 + number/negation guards
+    │                              └─ Match >= 0.92? ─YES─▶ Return cached answer ($0)
+    ▼ NO
+[3. 0–100 Complexity Router] ──▶ small (<35) / medium (35–69) / large (>=70)
+    │
+    ▼
+[4. Groq API or Mock Mode] ──▶ Quality Guard ──FAIL──▶ Escalate once & log both
+    │ PASS
+    ▼
+[5. SQLite Logger + Dashboard] ──▶ Store in cache, log latency, tokens & Est. saved vs premium
+```
+
+---
+
+## Model Tiers & Roles
+
+| Tier | Role | Default Model | Max Output Cap | Reasoning Effort | Est. Price (In / Out per 1M) |
+|---|---|---|---:|---|---:|
+| `small` | Fast / cheap | `openai/gpt-oss-20b` | `500` | `low` | `$0.17 / $0.36` |
+| `medium` | Quality specialist | `openai/gpt-oss-20b` | `900` | `medium` | `$0.17 / $0.36` |
+| `large` | Hard reasoning | `openai/gpt-oss-120b` | `1200` | `high` | `$0.33 / $0.71` |
+
+*(Optional specialist via `.env`: `qwen/qwen3.8-27b` — preview model, not default due to higher `$0.80/$4.00` pricing and reasoning-token truncation.)*
+
+---
+
+## What's Inside
+
+- **Versioned Semantic Cache**: Lazily loads `fastembed` (`BAAI/bge-small-en-v1.5`), falling back to `sentence-transformers` or `lexical_fallback` (clearly labelled in the API & UI). Enforces number/date and negation guards so `"Q1 2025"` vs `"Q1 2026"` or `"Enable X"` vs `"Do NOT enable X"` never falsely collide.
+- **Quality Guard + Auto-Escalation**: Catches empty, truncated, invalid-JSON, or refusal responses on `small`/`medium` and escalates once, logging both attempts and never caching refusals or clarifications.
+- **50-Case Adversarial Evals**: Tests task reading, tool choice traps, retry behaviour, final answers, and cache guards (`49 / 50` = `98.0%` offline; `fa-12` `"Prove P != NP in exactly 1 word."` honestly flags a router gap on conflicting 1-word proof constraints).
+- **Dark-Mode Dashboard**: Charcoal + muted-blue UI with **Try it** (animated route pulse, cost bars, similarity meter, safe markdown), **Logs** (tier distribution bar, saved mini-bars, safe reset), and **Evals** (score ring + category bars).
+
+---
+
+## Honest Live Benchmark Summary
+
+All numbers below are from live Groq runs on **2026-12-25** using estimated pricing from `config/.env.example` (see [docs/BENCHMARK.md](docs/BENCHMARK.md) for full details):
+
+- **`all_small` (v1 baseline, cap 300)**: **84.0% quality (`42/50`)** at `$0.004282` (`89.9%` saved vs premium) — 24 truncations showed that a 300-token cap on `gpt-oss-20b` hurts harder tasks.
+- **`all_large` (baseline, cap 1200)**: **100.0% quality (`50/50`)** at `$0.018924` (`81.3%` saved vs v1 premium).
+- **`routeops` (v1 with `qwen/qwen3.8-27b` medium)**: **100.0% quality (`50/50`)** and **5/5 cache hits (`14–44ms`, `$0`)**, but cost **`$0.066412`** (`-250.9%` vs `all_large`) due to Qwen's higher price and 11 reasoning truncations.
+- **`routeops_v2` (v2 tier fix: `gpt-oss-20b` 500/900 + `gpt-oss-120b` 1200)**: **100.0% quality (`8/8`)**, `0` escalations, `98.5%` cheaper than `all_large` on the first 8 cases before hitting Groq's **100 RPD** daily quota on `openai/gpt-oss-20b` (checkpointed at `8/50`, resume pending).
+
+---
+
+## Quick Start
+
+1. **Create & activate a virtual environment**:
+   ```powershell
+   python -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+   ```
+2. **Install dependencies**:
+   ```powershell
+   pip install -r requirements.txt
+   ```
+3. **Run in Mock Mode (no API key needed)** or copy `config/.env.example` to `config/.env` and add your `GROQ_API_KEY`:
+   ```powershell
+   python -m uvicorn app.main:app --reload --port 8000
+   ```
+4. Open `http://127.0.0.1:8000`.
+
+<details>
+<summary>Environment Variables (click to expand)</summary>
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `GROQ_API_KEY` | *(empty)* | Groq API key. Leave empty for offline Mock Mode. |
+| `SMALL_MODEL` | `openai/gpt-oss-20b` | Fast/cheap tier model. |
+| `MEDIUM_MODEL` | `openai/gpt-oss-20b` | Quality specialist tier model. |
+| `LARGE_MODEL` | `openai/gpt-oss-120b` | Hard reasoning tier model. |
+| `SMALL_MAX_OUTPUT_TOKENS` | `500` | Max output tokens for `small`. |
+| `MEDIUM_MAX_OUTPUT_TOKENS` | `900` | Max output tokens for `medium`. |
+| `LARGE_MAX_OUTPUT_TOKENS` | `1200` | Max output tokens for `large`. |
+| `CACHE_SIMILARITY_THRESHOLD` | `0.92` | Minimum cosine similarity for a cache hit. |
+| `CACHE_TTL_SECONDS` | `3600` | Cache entry time-to-live. |
+| `MAX_PROMPT_CHARS` | `4000` | Input length safety limit. |
+| `RATE_LIMIT_REQUESTS` | `30` | Requests per window per client. |
+| `RATE_LIMIT_WINDOW_SECONDS` | `60` | Rate-limit window in seconds. |
+| `DB_PATH` | `data/routeops.db` | SQLite database path. |
+
+</details>
+
+---
+
+## Commands
+
+```powershell
+# Unit & integration tests (23 tests)
+python -m unittest discover -s tests -v
+
+# 50-case mock benchmark
+python scripts/run_benchmark.py
+
+# 50-case live Groq benchmark (v2 tier fix, resume-capable)
+python scripts/run_benchmark.py --live --v2-only --resume
+```
+
+---
+
+## Screenshots
+
+No screenshots are committed yet. Add 3 screenshots to `docs/screenshots/` for the final showcase:
+1. **Try it tab** (showing a semantic cache hit with the similarity meter and cost bars)
+2. **Logs tab** (showing the tier distribution bar and request table)
+3. **Evals tab** (showing the `98%` score ring and 5 category bars)
+
+---
+
+## Honest Limits & Next Quests
+
+- **Limits**: Local demo only (no auth); in-memory rate limiter resets on restart; token costs are estimates from Groq pricing (Dec 2026); `routeops_v2` live benchmark is paused at `8/50` due to Groq's 100 RPD quota.
+- **Next Quests**: Finish the remaining `42/50` `routeops_v2` live benchmark cases with `--resume`, add conflicting-constraint detection for `fa-12`, and add API-key auth before any public deployment.

@@ -1,0 +1,33 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+config/.env
+!config/.env.example
+
+# SQLite databases & cache files
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+data/
+cache/
+docs/.benchmark-progress.json
+docs/.benchmark-routeops.db
+docs/.benchmark-v2-progress.json
+docs/.benchmark-v2.db
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# OS / Editor
+.DS_Store
+Thumbs.db

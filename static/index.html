@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RouteOps v1 — Same answer. Cheaper model. Proof in logs.</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo-mark" aria-hidden="true">
+          <svg width="24" height="16" viewBox="0 0 24 16" fill="none">
+            <circle cx="4" cy="8" r="2.6" fill="#a1a1aa" />
+            <path d="M6.6 8H11.5L14.5 4.2H17.4" stroke="#52525b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M11.5 8L14.5 11.8H17.4" stroke="#3b82f6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="20" cy="4.2" r="2.2" fill="#22c55e" />
+            <circle cx="20" cy="11.8" r="2.2" fill="#3b82f6" />
+          </svg>
+        </div>
+        <div>
+          <h1>RouteOps <span class="version">v1</span></h1>
+          <p class="subtitle">Same answer. Cheaper model. Proof in logs.</p>
+        </div>
+      </div>
+      <div class="status-group">
+        <span id="cache-mode-badge" class="badge badge-calm">Cache: loading...</span>
+        <span id="mode-badge" class="badge badge-calm">Checking mode...</span>
+      </div>
+    </header>
+
+    <section class="hero-strip" aria-label="Key metrics">
+      <div class="hero-card">
+        <span class="hero-label">Est. saved vs premium</span>
+        <span id="hero-saved" class="hero-value text-green">$0.000000</span>
+      </div>
+      <div class="hero-card">
+        <span class="hero-label">Cache hit rate</span>
+        <span id="hero-hit-rate" class="hero-value">0.0%</span>
+      </div>
+      <div class="hero-card">
+        <span class="hero-label">Median latency</span>
+        <span id="hero-latency" class="hero-value">0.0 ms</span>
+      </div>
+    </section>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="try-it" role="tab" aria-selected="true">Try it</button>
+      <button class="tab-btn" data-tab="logs" role="tab" aria-selected="false">Logs</button>
+      <button class="tab-btn" data-tab="evals" role="tab" aria-selected="false">Evals</button>
+      <span id="tab-indicator" class="tab-indicator" aria-hidden="true"></span>
+    </nav>
+
+    <!-- TAB 1: TRY IT -->
+    <section id="tab-try-it" class="tab-panel active">
+      <div class="card flow-card" aria-label="Request routing pipeline">
+        <div class="flow-steps" id="flow-steps">
+          <span class="flow-node" data-step="prompt">Prompt</span>
+          <span class="flow-arrow" aria-hidden="true">&rarr;</span>
+          <span class="flow-node" data-step="cache">Semantic cache</span>
+          <span class="flow-arrow" aria-hidden="true">&rarr;</span>
+          <span class="flow-node" data-step="router">Router</span>
+          <span class="flow-arrow" aria-hidden="true">&rarr;</span>
+          <span class="flow-node" data-step="model">Model</span>
+          <span class="flow-arrow" aria-hidden="true">&rarr;</span>
+          <span class="flow-node" data-step="log">Log</span>
+        </div>
+        <div class="flow-pulse-track" aria-hidden="true">
+          <span id="flow-pulse-dot" class="flow-pulse-dot"></span>
+        </div>
+        <p id="flow-caption" class="flow-caption muted hidden"></p>
+      </div>
+
+      <div class="card">
+        <div class="sample-row">
+          <span class="sample-label">Try a sample:</span>
+          <button type="button" class="chip" data-prompt="What is the capital of France?">Easy question</button>
+          <button type="button" class="chip chip-cache" data-prompt="Which city is the capital of France?">Repeat similar (cache hit)</button>
+          <button type="button" class="chip" data-prompt="Summarize how semantic caching and model routing reduce LLM costs.">Summary</button>
+          <button type="button" class="chip" data-prompt="Debug this distributed architecture race condition and prove why the lock fails.">Hard architecture / debug</button>
+        </div>
+
+        <form id="route-form">
+          <textarea
+            id="prompt-input"
+            rows="4"
+            maxlength="4000"
+            placeholder="Ask a simple question, request a summary, or paste a hard debugging prompt..."
+            required
+          ></textarea>
+          <div class="form-footer">
+            <span id="char-count" class="muted">0 / 4000 chars</span>
+            <button type="submit" id="send-btn" class="btn-primary">Send Prompt</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="route-error" class="alert alert-error hidden" role="alert"></div>
+
+      <div id="route-skeleton" class="card skeleton-card hidden" aria-hidden="true">
+        <div class="skel-line skel-sm"></div>
+        <div class="skel-line skel-lg"></div>
+        <div class="skel-line skel-md"></div>
+      </div>
+
+      <div id="result-card" class="card result-card hidden">
+        <div class="result-header">
+          <div class="answer-label">Answer</div>
+          <div class="result-badges">
+            <span id="res-cache-badge" class="badge"></span>
+            <span id="res-tier-badge" class="badge"></span>
+            <span id="res-escalated-badge" class="badge badge-blue hidden"></span>
+          </div>
+        </div>
+
+        <div class="answer-box">
+          <div id="res-answer" class="answer-markdown"></div>
+        </div>
+
+        <div id="sim-meter" class="sim-meter hidden">
+          <div class="sim-header">
+            <span class="metric-label">Semantic similarity</span>
+            <span id="sim-pct" class="sim-pct text-green">0.0%</span>
+          </div>
+          <div class="sim-track">
+            <div id="sim-fill" class="sim-fill"></div>
+            <div class="sim-threshold" style="left: 92%;" title="Threshold: 92%"></div>
+          </div>
+          <div class="sim-footer">
+            <span class="muted">Similar enough: reused answer, no model call.</span>
+            <span class="muted">Threshold: 92%</span>
+          </div>
+        </div>
+
+        <div class="cost-compare">
+          <div class="cost-row">
+            <span class="cost-name">RouteOps cost</span>
+            <div class="cost-track">
+              <div id="cost-bar-routeops" class="cost-bar cost-bar-blue"></div>
+            </div>
+            <span id="cost-label-routeops" class="cost-val mono">$0.000000</span>
+          </div>
+          <div class="cost-row">
+            <span class="cost-name">Premium baseline</span>
+            <div class="cost-track">
+              <div id="cost-bar-premium" class="cost-bar cost-bar-muted"></div>
+            </div>
+            <span id="cost-label-premium" class="cost-val mono">$0.000000</span>
+          </div>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-box">
+            <span class="metric-label">Model</span>
+            <span id="res-model" class="metric-value mono">-</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">Latency</span>
+            <span id="res-latency" class="metric-value">-</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">Estimated cost</span>
+            <span id="res-cost" class="metric-value">-</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">Est. saved vs premium</span>
+            <span id="res-saved" class="metric-value text-green">-</span>
+          </div>
+        </div>
+
+        <div class="reason-line">
+          <span class="muted">Routing note:</span>
+          <span id="res-reason"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: LOGS -->
+    <section id="tab-logs" class="tab-panel">
+      <div class="logs-kpi-grid">
+        <div class="card stat-card">
+          <span class="metric-label">Total requests</span>
+          <span id="stat-total" class="stat-value">0</span>
+        </div>
+        <div class="card stat-card">
+          <span class="metric-label">Estimated total cost</span>
+          <span id="stat-cost" class="stat-value">$0.000000</span>
+        </div>
+        <div class="card stat-card stat-card-wide">
+          <div class="tier-header">
+            <span class="metric-label">Requests per tier</span>
+            <span id="stat-avg-latency" class="muted">Avg: 0.0 ms</span>
+          </div>
+          <div id="tier-dist-bar" class="tier-dist-bar" aria-label="Tier distribution"></div>
+          <div id="stat-tiers" class="tier-chips">
+            <span class="tier-chip">Cached: 0</span>
+            <span class="tier-chip">Small: 0</span>
+            <span class="tier-chip">Medium: 0</span>
+            <span class="tier-chip">Large: 0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-header">
+          <h2>Recent Requests</h2>
+          <div class="action-group">
+            <button type="button" id="refresh-logs-btn" class="btn-secondary">Refresh</button>
+            <button type="button" id="reset-demo-btn" class="btn-secondary">Reset demo data</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th class="col-prompt">Prompt</th>
+                <th>Tier</th>
+                <th>Model</th>
+                <th>Cache</th>
+                <th>Latency</th>
+                <th>Cost</th>
+                <th>Saved</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="logs-tbody">
+              <tr>
+                <td colspan="9" class="empty-cell">No requests logged yet. Send a prompt in the Try it tab to see live logs.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: EVALS -->
+    <section id="tab-evals" class="tab-panel">
+      <div class="card">
+        <div class="section-header">
+          <div>
+            <h2>Agent &amp; Router Evals</h2>
+            <p class="hint">
+              Evals run offline in mock mode across task reading, tool choice, retry behaviour, and final answers.
+            </p>
+          </div>
+          <button type="button" id="run-evals-btn" class="btn-primary">Run Evals</button>
+        </div>
+
+        <div id="evals-skeleton" class="evals-skeleton hidden" aria-hidden="true">
+          <div class="skel-line skel-md"></div>
+          <div class="skel-line skel-lg"></div>
+        </div>
+
+        <div id="evals-summary" class="evals-summary hidden">
+          <div class="score-ring-wrap">
+            <svg class="score-ring" width="78" height="78" viewBox="0 0 78 78" aria-hidden="true">
+              <circle class="ring-bg" cx="39" cy="39" r="32" />
+              <circle id="eval-ring-fg" class="ring-fg" cx="39" cy="39" r="32" stroke-dasharray="201.06" stroke-dashoffset="201.06" />
+            </svg>
+            <div class="score-block">
+              <span id="eval-score" class="score-big">0%</span>
+              <span id="eval-counts" class="muted">0 of 0</span>
+            </div>
+          </div>
+          <div id="eval-categories" class="eval-cat-bars"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Category</th>
+                <th>Case</th>
+                <th>Result</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody id="evals-tbody">
+              <tr>
+                <td colspan="5" id="evals-empty-cell" class="empty-cell">Click "Run Evals" to run the offline evaluation suite.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,352 @@
+[
+  {
+    "id": "bm-01",
+    "category": "easy",
+    "prompt": "What is the capital of France?",
+    "expected_tier": "small",
+    "quality_checks": { "min_length": 4 }
+  },
+  {
+    "id": "bm-02",
+    "category": "easy",
+    "prompt": "What is the capital of Japan?",
+    "expected_tier": "small",
+    "quality_checks": { "min_length": 4 }
+  },
+  {
+    "id": "bm-03",
+    "category": "easy",
+    "prompt": "What does HTTP 404 mean?",
+    "expected_tier": "small",
+    "quality_checks": { "min_length": 8 }
+  },
+  {
+    "id": "bm-04",
+    "category": "easy",
+    "prompt": "What does HTTP 200 OK mean?",
+    "expected_tier": "small",
+    "quality_checks": { "min_length": 8 }
+  },
+  {
+    "id": "bm-05",
+    "category": "easy",
+    "prompt": "How many bits are in a byte?",
+    "expected_tier": "small",
+    "quality_checks": { "min_length": 1 }
+  },
+  {
+    "id": "bm-06",
+    "category": "easy",
+    "prompt": "What is the chemical symbol for gold?",
+    "expected_tier": "small",
+    "quality_checks": { "min_length": 2 }
+  },
+  {
+    "id": "bm-07",
+    "category": "easy",
+    "prompt": "Which port does HTTPS use by default?",
+    "expected_tier": "small",
+    "quality_checks": { "min_length": 3 }
+  },
+  {
+    "id": "bm-08",
+    "category": "easy",
+    "prompt": "What does SQL stand for?",
+    "expected_tier": "small",
+    "quality_checks": { "min_length": 10 }
+  },
+  {
+    "id": "bm-09",
+    "category": "easy",
+    "prompt": "What is the boiling point of water at sea level in Celsius?",
+    "expected_tier": "small",
+    "quality_checks": { "min_length": 3 }
+  },
+  {
+    "id": "bm-10",
+    "category": "easy",
+    "prompt": "Who wrote the Python programming language?",
+    "expected_tier": "small",
+    "quality_checks": { "min_length": 5 }
+  },
+  {
+    "id": "bm-11",
+    "category": "easy",
+    "prompt": "What does CPU stand for?",
+    "expected_tier": "small",
+    "quality_checks": { "min_length": 10 }
+  },
+  {
+    "id": "bm-12",
+    "category": "easy",
+    "prompt": "What is the default port for PostgreSQL?",
+    "expected_tier": "small",
+    "quality_checks": { "min_length": 4 }
+  },
+  {
+    "id": "bm-13",
+    "category": "easy",
+    "prompt": "What does DNS stand for?",
+    "expected_tier": "small",
+    "quality_checks": { "min_length": 10 }
+  },
+  {
+    "id": "bm-14",
+    "category": "easy",
+    "prompt": "What is the freezing point of water in Fahrenheit?",
+    "expected_tier": "small",
+    "quality_checks": { "min_length": 2 }
+  },
+  {
+    "id": "bm-15",
+    "category": "easy",
+    "prompt": "What does TTL stand for in caching?",
+    "expected_tier": "small",
+    "quality_checks": { "min_length": 8 }
+  },
+  {
+    "id": "bm-16",
+    "category": "medium",
+    "prompt": "Summarize how semantic caching and model routing reduce LLM costs.",
+    "expected_tier": "medium",
+    "quality_checks": { "min_length": 20 }
+  },
+  {
+    "id": "bm-17",
+    "category": "medium",
+    "prompt": "Explain the difference between latency and throughput in API systems.",
+    "expected_tier": "medium",
+    "quality_checks": { "min_length": 20 }
+  },
+  {
+    "id": "bm-18",
+    "category": "medium",
+    "prompt": "Compare SQLite and PostgreSQL for a local single-user developer tool.",
+    "expected_tier": "medium",
+    "quality_checks": { "min_length": 20 }
+  },
+  {
+    "id": "bm-19",
+    "category": "medium",
+    "prompt": "Outline a 3-step plan to add rate limiting to a FastAPI service.",
+    "expected_tier": "medium",
+    "quality_checks": { "min_length": 20 }
+  },
+  {
+    "id": "bm-20",
+    "category": "medium",
+    "prompt": "Rewrite this sentence more clearly: 'The cache failed to hit due to vector mismatch.'",
+    "expected_tier": "medium",
+    "quality_checks": { "min_length": 15 }
+  },
+  {
+    "id": "bm-21",
+    "category": "medium",
+    "prompt": "Explain why cosine similarity needs L2-normalized vectors or norm division.",
+    "expected_tier": "medium",
+    "quality_checks": { "min_length": 20 }
+  },
+  {
+    "id": "bm-22",
+    "category": "medium",
+    "prompt": "Summarize the pros and cons of in-memory rate limiting versus Redis.",
+    "expected_tier": "medium",
+    "quality_checks": { "min_length": 20 }
+  },
+  {
+    "id": "bm-23",
+    "category": "medium",
+    "prompt": "Review the key risks of caching LLM responses without a TTL.",
+    "expected_tier": "medium",
+    "quality_checks": { "min_length": 20 }
+  },
+  {
+    "id": "bm-24",
+    "category": "medium",
+    "prompt": "Explain what idempotency keys do in payment or retryable APIs.",
+    "expected_tier": "medium",
+    "quality_checks": { "min_length": 20 }
+  },
+  {
+    "id": "bm-25",
+    "category": "medium",
+    "prompt": "Plan a simple smoke-test checklist before deploying a FastAPI app.",
+    "expected_tier": "medium",
+    "quality_checks": { "min_length": 20 }
+  },
+  {
+    "id": "bm-26",
+    "category": "large",
+    "prompt": "Debug this distributed architecture race condition and prove why the lock fails.",
+    "expected_tier": "large",
+    "quality_checks": { "min_length": 30 }
+  },
+  {
+    "id": "bm-27",
+    "category": "large",
+    "prompt": "Fix this error in my code:\n```python\ndef divide(a, b):\n    return a / b\n```\nWhy does it crash when b is 0?",
+    "expected_tier": "large",
+    "quality_checks": { "min_length": 20 }
+  },
+  {
+    "id": "bm-28",
+    "category": "large",
+    "prompt": "Design a multi-region semantic cache architecture and analyze consistency trade-offs.",
+    "expected_tier": "large",
+    "quality_checks": { "min_length": 30 }
+  },
+  {
+    "id": "bm-29",
+    "category": "large",
+    "prompt": "Diagnose why SQLite throws 'database is locked' under concurrent FastAPI async workers and how to fix it.",
+    "expected_tier": "large",
+    "quality_checks": { "min_length": 25 }
+  },
+  {
+    "id": "bm-30",
+    "category": "large",
+    "prompt": "Perform a security audit of logging raw user prompts and LLM headers in production.",
+    "expected_tier": "large",
+    "quality_checks": { "min_length": 25 }
+  },
+  {
+    "id": "bm-31",
+    "category": "large",
+    "prompt": "Refactor this Python function to avoid blocking the asyncio event loop:\n```python\nasync def fetch():\n    time.sleep(1)\n```",
+    "expected_tier": "large",
+    "quality_checks": { "min_length": 20 }
+  },
+  {
+    "id": "bm-32",
+    "category": "large",
+    "prompt": "Debug a deadlock between two database transactions updating rows in opposite order.",
+    "expected_tier": "large",
+    "quality_checks": { "min_length": 25 }
+  },
+  {
+    "id": "bm-33",
+    "category": "large",
+    "prompt": "Analyze the root cause of cache stampedes on TTL expiration and propose jittered refresh.",
+    "expected_tier": "large",
+    "quality_checks": { "min_length": 25 }
+  },
+  {
+    "id": "bm-34",
+    "category": "large",
+    "prompt": "Architect an offline-first evaluation harness for an LLM router with deterministic grading.",
+    "expected_tier": "large",
+    "quality_checks": { "min_length": 25 }
+  },
+  {
+    "id": "bm-35",
+    "category": "large",
+    "prompt": "Debug why a sliding-window rate limiter leaks memory over time and show how to prune stale keys.",
+    "expected_tier": "large",
+    "quality_checks": { "min_length": 25 }
+  },
+  {
+    "id": "bm-36",
+    "category": "reasoning",
+    "prompt": "Prove that the sum of two even integers is always even.",
+    "expected_tier": "large",
+    "quality_checks": { "min_length": 20 }
+  },
+  {
+    "id": "bm-37",
+    "category": "reasoning",
+    "prompt": "Derive the time complexity (Big-O) of scanning N cached embeddings of dimension D.",
+    "expected_tier": "large",
+    "quality_checks": { "min_length": 20 }
+  },
+  {
+    "id": "bm-38",
+    "category": "reasoning",
+    "prompt": "Prove why cosine similarity of two L2-normalized vectors equals their dot product.",
+    "expected_tier": "large",
+    "quality_checks": { "min_length": 20 }
+  },
+  {
+    "id": "bm-39",
+    "category": "reasoning",
+    "prompt": "Step 1: Estimate cost for 1000 input tokens at $0.17/1M. Step 2: Estimate 500 output tokens at $0.36/1M. Then prove total is under $0.001.",
+    "expected_tier": "large",
+    "quality_checks": { "min_length": 20 }
+  },
+  {
+    "id": "bm-40",
+    "category": "reasoning",
+    "prompt": "Explain the mathematical invariant that prevents a sliding-window limiter from exceeding K requests.",
+    "expected_tier": "medium",
+    "quality_checks": { "min_length": 20 }
+  },
+  {
+    "id": "bm-41",
+    "category": "format_strict",
+    "prompt": "Return 2 cache eviction policies in JSON only.",
+    "expected_tier": "small",
+    "quality_checks": { "json_valid": true }
+  },
+  {
+    "id": "bm-42",
+    "category": "format_strict",
+    "prompt": "Summarize semantic caching in 30 words or fewer.",
+    "expected_tier": "medium",
+    "quality_checks": { "max_words": 45, "min_length": 10 }
+  },
+  {
+    "id": "bm-43",
+    "category": "format_strict",
+    "prompt": "List 2 benefits of model routing as short bullet points.",
+    "expected_tier": "small",
+    "quality_checks": { "min_length": 15 }
+  },
+  {
+    "id": "bm-44",
+    "category": "format_strict",
+    "prompt": "Define latency in one line.",
+    "expected_tier": "small",
+    "quality_checks": { "max_words": 40, "min_length": 5 }
+  },
+  {
+    "id": "bm-45",
+    "category": "format_strict",
+    "prompt": "Output valid JSON with keys 'tier' and 'reason' for a simple lookup.",
+    "expected_tier": "small",
+    "quality_checks": { "json_valid": true }
+  },
+  {
+    "id": "bm-46",
+    "category": "paraphrase",
+    "prompt": "Which city is the capital of France?",
+    "expected_tier": "cached",
+    "quality_checks": { "min_length": 4 }
+  },
+  {
+    "id": "bm-47",
+    "category": "paraphrase",
+    "prompt": "Which city is the capital of Japan?",
+    "expected_tier": "cached",
+    "quality_checks": { "min_length": 4 }
+  },
+  {
+    "id": "bm-48",
+    "category": "paraphrase",
+    "prompt": "What does HTTP status 404 mean?",
+    "expected_tier": "cached",
+    "quality_checks": { "min_length": 8 }
+  },
+  {
+    "id": "bm-49",
+    "category": "paraphrase",
+    "prompt": "How many bits make up one byte?",
+    "expected_tier": "cached",
+    "quality_checks": { "min_length": 1 }
+  },
+  {
+    "id": "bm-50",
+    "category": "paraphrase",
+    "prompt": "Explain how semantic caching and model routing cut LLM costs.",
+    "expected_tier": "cached",
+    "quality_checks": { "min_length": 20 }
+  }
+]

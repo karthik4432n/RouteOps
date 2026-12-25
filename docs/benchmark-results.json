@@ -1,0 +1,272 @@
+{
+  "generated_at": "2026-12-25T04:18:20.078026+00:00",
+  "mode": "live_groq",
+  "total_cases": 50,
+  "models": {
+    "small": "openai/gpt-oss-20b",
+    "medium": "qwen/qwen3.8-27b",
+    "large": "openai/gpt-oss-120b",
+    "premium_baseline_tier": "medium"
+  },
+  "strategies": {
+    "all_small": {
+      "completed_cases": 50,
+      "total_cases": 50,
+      "total_estimated_cost": 0.00428201,
+      "premium_baseline_cost": 0.0422848,
+      "cost_saved_vs_premium_usd": 0.03800279,
+      "cost_saved_vs_premium_percent": 89.87,
+      "median_latency_ms": 847.66,
+      "quality_pass_count": 42,
+      "quality_pass_percent": 84.0,
+      "cache_hits": 0,
+      "escalations": 0,
+      "truncations": 24,
+      "tier_distribution": {
+        "cached": 0,
+        "small": 50,
+        "medium": 0,
+        "large": 0,
+        "clarify": 0
+      },
+      "failed_cases": [
+        {
+          "id": "bm-21",
+          "category": "medium",
+          "failures": [
+            "min_length<20"
+          ]
+        },
+        {
+          "id": "bm-23",
+          "category": "medium",
+          "failures": [
+            "min_length<20"
+          ]
+        },
+        {
+          "id": "bm-29",
+          "category": "large",
+          "failures": [
+            "min_length<25"
+          ]
+        },
+        {
+          "id": "bm-32",
+          "category": "large",
+          "failures": [
+            "min_length<25"
+          ]
+        },
+        {
+          "id": "bm-34",
+          "category": "large",
+          "failures": [
+            "min_length<25"
+          ]
+        },
+        {
+          "id": "bm-37",
+          "category": "reasoning",
+          "failures": [
+            "min_length<20"
+          ]
+        },
+        {
+          "id": "bm-40",
+          "category": "reasoning",
+          "failures": [
+            "min_length<20"
+          ]
+        },
+        {
+          "id": "bm-45",
+          "category": "format_strict",
+          "failures": [
+            "invalid_json"
+          ]
+        }
+      ],
+      "tier_mismatches": [],
+      "escalation_events": [],
+      "cost_vs_all_large_percent": 77.37
+    },
+    "all_large": {
+      "completed_cases": 50,
+      "total_cases": 50,
+      "total_estimated_cost": 0.01892387,
+      "premium_baseline_cost": 0.1014648,
+      "cost_saved_vs_premium_usd": 0.08254093,
+      "cost_saved_vs_premium_percent": 81.35,
+      "median_latency_ms": 1049.61,
+      "quality_pass_count": 50,
+      "quality_pass_percent": 100.0,
+      "cache_hits": 0,
+      "escalations": 0,
+      "truncations": 10,
+      "tier_distribution": {
+        "cached": 0,
+        "small": 0,
+        "medium": 0,
+        "large": 50,
+        "clarify": 0
+      },
+      "failed_cases": [],
+      "tier_mismatches": [],
+      "escalation_events": [],
+      "cost_vs_all_large_percent": 0.0
+    },
+    "routeops": {
+      "completed_cases": 50,
+      "total_cases": 50,
+      "total_estimated_cost": 0.06641222,
+      "premium_baseline_cost": 0.1335664,
+      "cost_saved_vs_premium_usd": 0.06715418,
+      "cost_saved_vs_premium_percent": 50.28,
+      "median_latency_ms": 1039.47,
+      "quality_pass_count": 50,
+      "quality_pass_percent": 100.0,
+      "cache_hits": 5,
+      "escalations": 13,
+      "truncations": 8,
+      "tier_distribution": {
+        "cached": 5,
+        "small": 17,
+        "medium": 9,
+        "large": 19,
+        "clarify": 0
+      },
+      "failed_cases": [],
+      "tier_mismatches": [
+        {
+          "id": "bm-37",
+          "category": "reasoning",
+          "expected": "large",
+          "actual": "medium",
+          "score": 44
+        },
+        {
+          "id": "bm-40",
+          "category": "reasoning",
+          "expected": "medium",
+          "actual": "large",
+          "score": 76
+        }
+      ],
+      "escalation_events": [
+        {
+          "id": "bm-04",
+          "from": "small",
+          "to": "medium",
+          "reason": "truncated output"
+        },
+        {
+          "id": "bm-17",
+          "from": "medium",
+          "to": "large",
+          "reason": "truncated output"
+        },
+        {
+          "id": "bm-21",
+          "from": "medium",
+          "to": "large",
+          "reason": "truncated output"
+        },
+        {
+          "id": "bm-22",
+          "from": "medium",
+          "to": "large",
+          "reason": "truncated output"
+        },
+        {
+          "id": "bm-23",
+          "from": "medium",
+          "to": "large",
+          "reason": "truncated output"
+        },
+        {
+          "id": "bm-25",
+          "from": "medium",
+          "to": "large",
+          "reason": "truncated output"
+        },
+        {
+          "id": "bm-29",
+          "from": "medium",
+          "to": "large",
+          "reason": "truncated output"
+        },
+        {
+          "id": "bm-30",
+          "from": "medium",
+          "to": "large",
+          "reason": "truncated output"
+        },
+        {
+          "id": "bm-32",
+          "from": "medium",
+          "to": "large",
+          "reason": "truncated output"
+        },
+        {
+          "id": "bm-33",
+          "from": "medium",
+          "to": "large",
+          "reason": "truncated output"
+        },
+        {
+          "id": "bm-34",
+          "from": "medium",
+          "to": "large",
+          "reason": "truncated output"
+        },
+        {
+          "id": "bm-35",
+          "from": "medium",
+          "to": "large",
+          "reason": "truncated output"
+        },
+        {
+          "id": "bm-45",
+          "from": "small",
+          "to": "medium",
+          "reason": "empty answer"
+        }
+      ],
+      "cost_vs_all_large_percent": -250.94
+    },
+    "routeops_v2": {
+      "completed_cases": 8,
+      "total_cases": 50,
+      "total_estimated_cost": 0.00027727,
+      "premium_baseline_cost": 0.00054298,
+      "cost_saved_vs_premium_usd": 0.00026571,
+      "cost_saved_vs_premium_percent": 48.94,
+      "median_latency_ms": 754.81,
+      "quality_pass_count": 8,
+      "quality_pass_percent": 100.0,
+      "cache_hits": 0,
+      "escalations": 0,
+      "truncations": 0,
+      "tier_distribution": {
+        "cached": 0,
+        "small": 8,
+        "medium": 0,
+        "large": 0,
+        "clarify": 0
+      },
+      "failed_cases": [],
+      "tier_mismatches": [],
+      "escalation_events": [],
+      "error": "Groq API HTTP 429 for model 'openai/gpt-oss-20b': Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01manh9ne0e6490x9b8c63zqqa` service tier `on_demand` on requests per day (RPD): Limit 100, Used 100, Requested 1. Please try agai",
+      "cost_vs_all_large_percent": 98.53
+    }
+  },
+  "v2_generated_at": "2026-12-25T04:24:54.470062+00:00",
+  "v2_models": {
+    "small": "openai/gpt-oss-20b (cap 500, low)",
+    "medium": "openai/gpt-oss-20b (cap 900, medium)",
+    "large": "openai/gpt-oss-120b (cap 1200, high)",
+    "premium_baseline_tier": "large"
+  }
+}
